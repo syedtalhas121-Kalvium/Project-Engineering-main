@@ -8,8 +8,9 @@ services:
     plan: free
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /health
     # ================================================================
-    # BUG #4: Missing healthCheckPath
+    # Health checks use the isolated /health endpoint above.
     # Render doesn't know how to check if the app started successfully.
     # Without this, Render assumes the port binding is enough, but
     # proper services should explicitly define a health check endpoint.
@@ -17,8 +18,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "20"
       # ================================================================
-      # BUG #2: Missing NODE_VERSION
+      # Node 20 is required for Array.prototype.toSorted().
       # Render defaults to an older Node version (like 14 or 18).
       # This app uses `.toSorted()`, which was introduced in Node 20.
       # The app will crash internally without logging an obvious

@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "WeatherDash — Weather API that uses Node 20+ features",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",

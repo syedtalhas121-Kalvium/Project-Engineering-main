@@ -35,6 +35,15 @@ app.get("/", (req, res) => {
   });
 });
 
+// Lightweight health check used by Render to confirm the process is ready.
+// This route intentionally has no database or external-service dependencies.
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+    timestamp: new Date().toISOString(),
+  });
+});
+
 // Global error handler
 app.use((err, req, res, next) => {
   console.error("Unhandled error:", err);
