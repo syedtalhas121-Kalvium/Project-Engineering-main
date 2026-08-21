@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
 const { PrismaClient } = require('@prisma/client');
 require('dotenv').config();
 
@@ -7,46 +8,50 @@ const app = express();
 const prisma = new PrismaClient();
 const PORT = process.env.PORT || 3001;
 
+app.use(compression());
 app.use(cors());
 app.use(express.json());
 
-// BROKEN ENDPOINT: N+1 Query, No Pagination, Over-fetching, No Compression
 app.get('/api/missions', async (req, res) => {
-  console.log('--- GET /api/missions called ---');
-  let queryCount = 0;
+  const requestedPage = Number.parseInt(req.query.page, 10);
+  const requestedLimit = Number.parseInt(req.query.limit, 10);
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
+    ? Math.min(requestedLimit, 200)
+    : 20;
+  const skip = (page - 1) * limit;
 
   try {
-    // 1st Query: Fetch all missions
-    const missions = await prisma.mission.findMany();
-    queryCount++;
+    // The window count keeps pagination metadata in the same SQL round trip
+    // as the selected list fields, avoiding both N+1 queries and a count query.
+    const rows = await prisma.$queryRaw`
+      SELECT
+        id,
+        name,
+        launchDate,
+        rocket,
+        COUNT(*) OVER () AS total_count
+      FROM "Mission"
+      ORDER BY launchDate DESC, id DESC
+      LIMIT ${limit} OFFSET ${skip}
+    `;
 
-    const detailedMissions = [];
+    const total = rows.length > 0 ? Number(rows[0].total_count) : 0;
+    const data = rows.map(({ total_count: _totalCount, ...mission }) => mission);
+    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
 
-    // N+1 Problem: For each mission, we do multiple queries manually
-    for (const mission of missions) {
-      // Query 2 to N+1: Fetch crew for each mission
-      const crew = await prisma.crew.findMany({
-        where: { missionId: mission.id }
-      });
-      queryCount++;
-
-      // Query N+2 to 2N+1: Fetch logs for each mission
-      const logs = await prisma.log.findMany({
-        where: { missionId: mission.id }
-      });
-      queryCount++;
-
-      detailedMissions.push({
-        ...mission,
-        crew,
-        logs
-      });
-    }
-
-    console.log(`Executed ${queryCount} database queries for this request.`);
-    
-    // We send ALL 200 items in one response
-    res.json(detailedMissions);
+    console.log('Executed 1 database query for this request.');
+    res.json({
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1 && total > 0,
+      },
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Failed to fetch missions' });
