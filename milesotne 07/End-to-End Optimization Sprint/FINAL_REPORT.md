@@ -91,6 +91,10 @@ The frontend production build was also verified with `npm run build`, and the ba
 
 The application was verified locally at `http://localhost:3000` with the API at `http://localhost:3001`. No persistent Render, Railway, or Vercel deployment credential was available in the supplied materials, so this report does not claim a hosted deployment that was not actually created.
 
+## Submission Links
+
+The completed public repository is [Project-Engineering-main](https://github.com/syedtalhas121-Kalvium/Project-Engineering-main). The pull request is [#2 — perf: end-to-end optimisation sprint (9 fixes)](https://github.com/syedtalhas121-Kalvium/Project-Engineering-main/pull/2). The captioned demo video is available on Google Drive at [Mission Control Optimization Sprint Demo](https://drive.google.com/file/d/1SsTzAi9KjcxR6uGW_Cf7RxEg-3fXa3hE/view?usp=drivesdk); its permission is set to **Anyone with the link — Viewer**.
+
 ## Conclusion
 
 The dominant cost in the starter was systemic rather than isolated: one request performed 401 sequential database queries, transferred 2.27 MB, and mounted 200 card trees. The optimized path performs one selected and paginated database query, compresses the response, memoizes expensive client work, and mounts only 12 cards initially. The measured endpoint latency, payload size, query count, and initial DOM size all improved materially; the only unreported target metric is the React Profiler commit duration, which should be captured manually in React DevTools for a complete profiler-specific before/after record.
