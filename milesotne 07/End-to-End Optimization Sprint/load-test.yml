@@ -1,0 +1,16 @@
+config:
+  target: "http://localhost:3001"
+  phases:
+    - duration: 10
+      arrivalRate: 5
+      name: "paginated missions smoke load"
+  defaults:
+    headers:
+      Accept-Encoding: gzip
+scenarios:
+  - name: "Fetch first missions page"
+    flow:
+      - get:
+          url: "/api/missions?page=1&limit=20"
+          expect:
+            - statusCode: 200

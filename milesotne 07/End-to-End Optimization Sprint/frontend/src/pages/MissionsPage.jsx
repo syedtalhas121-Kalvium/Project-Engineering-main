@@ -1,29 +1,41 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import MissionList from '../components/MissionList';
+
+const MISSIONS_ENDPOINT = 'http://localhost:3001/api/missions?page=1&limit=200';
 
 const MissionsPage = () => {
   const [missions, setMissions] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchMissions = async () => {
       try {
-        const response = await axios.get('http://localhost:3001/api/missions');
-        setMissions(response.data);
-        setLoading(false);
+        const response = await axios.get(MISSIONS_ENDPOINT, {
+          signal: controller.signal,
+        });
+        setMissions(response.data.data);
       } catch (error) {
-        console.error('Error fetching missions:', error);
-        setLoading(false);
+        if (!axios.isCancel(error)) {
+          console.error('Error fetching missions:', error);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchMissions();
-  }); 
 
-  const handleDelete = (id) => {
-    setMissions(missions.filter(m => m.id !== id));
-  };
+    return () => controller.abort();
+  }, []);
+
+  const handleDelete = useCallback((id) => {
+    setMissions((currentMissions) => currentMissions.filter((mission) => mission.id !== id));
+  }, []);
 
   return (
     <div className="container">
@@ -33,7 +45,7 @@ const MissionsPage = () => {
       </header>
 
       {loading ? (
-        <div className="loader">
+        <div className="loader" role="status" aria-label="Loading missions">
           <div className="spinner"></div>
         </div>
       ) : (

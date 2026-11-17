@@ -364,3 +364,43 @@ body::before {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+.load-more-button {
+  display: block;
+  margin: 40px auto 0;
+  padding: 14px 24px;
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  border-radius: 12px;
+  background: rgba(6, 182, 212, 0.1);
+  color: var(--primary);
+  cursor: pointer;
+  font-family: monospace;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+
+.load-more-button:hover {
+  background: rgba(6, 182, 212, 0.2);
+  border-color: var(--primary);
+}
+
+.load-more-button:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 640px) {
+  .search-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stats-container {
+    justify-content: flex-end;
+  }
+
+  .mission-grid {
+    grid-template-columns: 1fr;
+  }
+}
